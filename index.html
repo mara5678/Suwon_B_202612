@@ -655,7 +655,6 @@
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-retake" id="sheetZoomBtn">확대</button>
-      <a class="btn-save-photo" id="sheetDownloadLink" href="#" download="" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">저장</a>
       <button type="button" class="btn-cancel" id="sheetCloseBtn">닫기</button>
     </div>
   </div>
@@ -1281,7 +1280,7 @@
         card.classList.toggle('checked', d); b.setAttribute('aria-pressed', d ? 'true' : 'false');
       } else renderPointList();
     }));
-    listEl.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => {
+    listEl.querySelectorAll('[data-cam-seq]').forEach(b => b.addEventListener('click', () => {
       setActiveCamSeq(b.dataset.camSeq);
       const ci = document.getElementById('cameraInput'); if (ci) { ci.value = ''; ci.click(); }
     }));
@@ -1960,11 +1959,10 @@
     const img = document.getElementById('sheetImg');
     const err = document.getElementById('sheetErr');
     const zoomBtn = document.getElementById('sheetZoomBtn');
-    const dlLink = document.getElementById('sheetDownloadLink');
     titleEl.textContent = p[10] || '사진대지';
     subEl.textContent = `${p[1]}일차 · ${p[9]} · p.${p[15]} · 원본 #${origSeq}`;
-    vp.classList.remove('zoomed');
-    zoomBtn.textContent = '확대';
+    vp.classList.add('zoomed');
+    zoomBtn.textContent = '화면 맞춤';
     img.style.display = 'block';
     err.style.display = 'none';
     if (activeSheetBlobUrl) { URL.revokeObjectURL(activeSheetBlobUrl); activeSheetBlobUrl = null; }
@@ -1974,8 +1972,6 @@
     img.onerror = () => { img.style.display = 'none'; err.style.display = 'block'; };
     img.onload = () => { img.style.display = 'block'; err.style.display = 'none'; };
     img.src = url;
-    dlLink.href = url;
-    dlLink.setAttribute('download', `${String(p[10] || origSeq).replace(/[\/:*?"<>|]/g, '_')}_사진대지.jpeg`);
     modal.classList.add('open');
   }
   function closeSheetModal() {
