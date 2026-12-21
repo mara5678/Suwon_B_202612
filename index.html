@@ -175,10 +175,21 @@
   .text-link-btn.sheet { color: #0F766E; border-color: #99F6E4; background: #F0FDFA; font-weight: 700; }
   .text-link-btn.sheet:active { background: #CCFBF1; }
   .sheet-modal-box { width: 100%; max-width: 720px; max-height: 92vh; display: flex; flex-direction: column; padding: 14px; }
-  .sheet-viewport { flex: 1 1 auto; min-height: 180px; overflow: auto; -webkit-overflow-scrolling: touch; background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; margin: 8px 0 10px; }
+  .sheet-viewport { flex: 1 1 auto; min-height: 180px; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; background: #F8FAFC; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; margin: 8px 0 10px; }
   .sheet-viewport.zoomed { display: block; text-align: left; }
-  .sheet-viewport img { display: block; max-width: 100%; height: auto; margin: 0 auto; cursor: zoom-in; }
-  .sheet-viewport.zoomed img { max-width: none; width: 200%; cursor: zoom-out; }
+  .sheet-viewport img { display: block; max-width: 100%; height: auto; margin: 0 auto; cursor: zoom-in; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+  .sheet-viewport.zoomed img { max-width: none; cursor: zoom-out; }
+  .visits-banner-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .visits-banner-main { flex: 1 1 auto; min-width: 0; }
+  .orig-csv-btn {
+    flex: 0 0 auto; width: 46px; height: 46px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+    background: #FFFFFF; color: #0F172A; display: inline-flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.08); font-size: 9.5px; font-weight: 800; line-height: 1;
+    padding: 0;
+  }
+  .orig-csv-btn:active { background: #F1F5F9; transform: scale(0.96); }
+  .orig-csv-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .sheet-err { padding: 24px 16px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.5; }
 
   .naver-btn {
@@ -562,11 +573,19 @@
 
     <section id="view-visits" class="view">
       <div class="day-banner" style="border-left-color:#0F172A">
-        <div class="day-banner-top">
-          <span class="day-banner-title">원본 CSV 기준 방문 목록</span>
-          <span class="day-banner-stat" id="visitSummaryStat">순번 오름차순 · 698개</span>
+        <div class="visits-banner-row">
+          <div class="visits-banner-main">
+            <div class="day-banner-top">
+              <span class="day-banner-title">원본 CSV 기준 방문 목록</span>
+              <span class="day-banner-stat" id="visitSummaryStat">순번 오름차순 · 698개</span>
+            </div>
+            <div class="day-banner-hubs">원본 파일(이름·주소·도로명·표지번호·사진대지 쪽·순번·담당·비고)과 1:1 호환되며 실좌표·체크 상태가 자동 동기화됩니다.</div>
+          </div>
+          <button type="button" class="orig-csv-btn" id="exportOrigCsvBtn" aria-label="원본 CSV 다운로드" title="원본 CSV 다운로드">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>CSV</span>
+          </button>
         </div>
-        <div class="day-banner-hubs">원본 파일(이름·주소·도로명·표지번호·사진대지 쪽·순번·담당·비고)과 1:1 호환되며 실좌표·체크 상태가 자동 동기화됩니다.</div>
       </div>
       <div class="card-list" id="visitList"></div>
       <button type="button" id="visitLoadMoreBtn" class="load-more-btn" style="display:none;"></button>
@@ -669,8 +688,8 @@
     </div>
     <div id="guideBodyIos">
       <ol class="guide-list">
-        <li><b>홈 화면에 추가 (권장)</b>: Safari 하단 <b>공유 버튼 → 홈 화면에 추가</b>로 실행해야 일반 탭의 7일 미사용 자동 삭제를 피하고 데이터를 안정적으로 유지할 수 있습니다.</li>
-        <li><b>무료도로·일정 기준</b>: 고속도로·요금소 등 <b>유료 구간을 제외한 무료·일반도로</b> 기준, <b>도로 연속성·상→하→번호 오름차순</b> 및 일차별 <b>공영주차장 연계 3포인트 이상 최우선(08:30)</b> 조건을 반영했습니다(<b>1포인트당 체류 5분</b>, 총 <b>12일 · 554.7 km</b>).</li>
+        <li><b>홈 화면에 추가 (필수)</b>: Safari 하단 <b>공유 버튼 → 홈 화면에 추가</b>로 실행해야 합니다. 일반 브라우저 탭에서는 7일 미사용 시 데이터가 자동 삭제될 수 있으므로 <b>반드시 홈 화면 앱으로 실행</b>해 주세요.</li>
+        <li><b>사진대지 ZIP 업로드</b>: <b>요약 → 데이터 관리 → 사진대지 ZIP 파일 업로드</b>에서 <code>sheets.zip</code>을 한 번 올려두면 각 항목의 <b>사진대지</b> 버튼으로 오프라인에서도 핀치 확대해 확인할 수 있습니다.</li>
         <li><b>촬영·자동 체크</b>: <b>동선 체크 → 사진 촬영 → 저장</b> 시 1 MB 이내·세로 1080px 이상 JPEG(90%)로 앱 내부에 저장되며 <b>방문완료</b>가 자동 체크됩니다. (순정 사진 앱에는 저장되지 않습니다.)</li>
         <li><b>네이버 지도 버튼</b>: <b>네이버 지도(좌표)</b>는 실좌표 핀을 바로 열고, 위치가 다르면 <b>네이버 지도(주소)</b>로 원본 주소를 검색할 수 있습니다.</li>
         <li><b>기록·백업</b>: 이상 항목은 <b>특이사항</b> 버튼에 기록하고, 작업 후 <b>요약 → 데이터 관리</b>에서 <b>ZIP · CSV 내보내기</b>로 백업해 주세요.</li>
@@ -678,8 +697,8 @@
     </div>
     <div id="guideBodyAos" style="display:none;">
       <ol class="guide-list">
-        <li><b>홈 화면에 추가</b>: Chrome(또는 삼성 인터넷) 메뉴(<b>⋮</b>) → <b>홈 화면에 추가</b>로 실행하면 앱처럼 편하게 쓸 수 있습니다.</li>
-        <li><b>무료도로·일정 기준</b>: 고속도로·요금소 등 <b>유료 구간을 제외한 무료·일반도로</b> 기준, <b>도로 연속성·상→하→번호 오름차순</b> 및 일차별 <b>공영주차장 연계 3포인트 이상 최우선(08:30)</b> 조건을 반영했습니다(<b>1포인트당 체류 5분</b>, 총 <b>12일 · 554.7 km</b>).</li>
+        <li><b>홈 화면에 추가 (필수)</b>: Chrome(또는 삼성 인터넷) 메뉴(<b>⋮</b>) → <b>홈 화면에 추가</b>로 설치 후 <b>반드시 홈 화면 앱으로 실행</b>해 주세요. 안정적인 사진·기록 보관을 위해 필수입니다.</li>
+        <li><b>사진대지 ZIP 업로드</b>: <b>요약 → 데이터 관리 → 사진대지 ZIP 파일 업로드</b>에서 <code>sheets.zip</code>을 한 번 올려두면 각 항목의 <b>사진대지</b> 버튼으로 오프라인에서도 핀치 확대해 확인할 수 있습니다.</li>
         <li><b>촬영·자동 체크</b>: <b>동선 체크 → 사진 촬영 → 저장</b> 시 1 MB 이내·세로 1080px 이상 JPEG(90%)로 앱 내부에 저장되며 <b>방문완료</b>가 자동 체크됩니다. (기기 기본 카메라 설정에 따라 갤러리에도 원본이 남을 수 있습니다.)</li>
         <li><b>네이버 지도 버튼</b>: <b>네이버 지도(좌표)</b>는 네이버지도 앱 핀을 바로 열고, 위치가 다르면 <b>네이버 지도(주소)</b>로 원본 주소를 검색할 수 있습니다.</li>
         <li><b>기록·백업</b>: 이상 항목은 <b>특이사항</b> 버튼에 기록하고, 작업 후 <b>요약 → 데이터 관리</b>에서 <b>ZIP · CSV 내보내기</b>로 백업해 주세요.</li>
@@ -1434,10 +1453,10 @@
           <div class="card-footer">
             <div class="ref-links">
               <span class="ref-meta">${esc(p[11])}</span>
-              <button type="button" class="text-link-btn sheet" data-vsheet-seq="${seq}">사진대지</button>
               <button type="button" class="text-link-btn memo${state.memos[String(seq)]?' has-memo':''}" data-vmemo-seq="${seq}">${state.memos[String(seq)]?'특이사항 수정':'특이사항'}</button>
             </div>
             <div class="card-actions">
+              <button type="button" class="cam-btn sheet-btn${uploadedSheetKeys.has(String(p[16]))?' has-sheet':''}" data-vsheet-seq="${seq}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>사진대지</button>
               <a class="naver-btn addr" data-nsearch="${esc(p[12])}" data-nname="${esc(p[10])}" href="#"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>네이버 지도(주소)</a>
               <a class="naver-btn" data-nlat="${p[20]}" data-nlon="${p[21]}" data-nname="${esc(p[10])}" data-naddr="${esc(p[12])}" href="#"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>네이버 지도(좌표)</a>
             </div>
@@ -1532,9 +1551,7 @@
     const done = countDone(POINTS), total = POINTS.length, pct = Math.round((done / total) * 100);
     kpis.innerHTML = `
       <div class="kpi-card"><div class="kpi-label">전체 방문 진행</div><div class="kpi-val">${pct}%</div><div class="kpi-sub">${done} / ${total}개 완료</div></div>
-      <div class="kpi-card"><div class="kpi-label">총 이동 거리</div><div class="kpi-val">${STATS.total_dist_km} km</div><div class="kpi-sub">${TOTAL_DAYS}일 · 체류 5분 · 무료도로</div></div>
-      <div class="kpi-card"><div class="kpi-label">이동 방식</div><div class="kpi-val">${STATS.walk_points} / ${STATS.car_points}</div><div class="kpi-sub">도보(거점) / 차량</div></div>
-      <div class="kpi-card"><div class="kpi-label">공영주차장 거점</div><div class="kpi-val">${STATS.total_hubs}개소</div><div class="kpi-sub">도보 연계 ${STATS.walk_points}개</div></div>`;
+      <div class="kpi-card"><div class="kpi-label">총 이동 거리</div><div class="kpi-val">${STATS.total_dist_km} km</div><div class="kpi-sub">${TOTAL_DAYS}일 · 체류 5분</div></div>`;
     let html = '';
     for (let d = 1; d <= TOTAL_DAYS; d++) {
       const pts = getDayPoints(d), dDone = countDone(pts), dPct = pts.length ? Math.round((dDone / pts.length) * 100) : 0;
@@ -1630,11 +1647,22 @@
   document.getElementById('loadMoreBtn').addEventListener('click', () => { state.renderLimit += 100; renderPointList(); });
   document.getElementById('visitLoadMoreBtn').addEventListener('click', () => { state.visitRenderLimit += 100; renderVisitsView(); });
 
+  const exportOrigCsvBtn = document.getElementById('exportOrigCsvBtn');
+  if (exportOrigCsvBtn) {
+    exportOrigCsvBtn.addEventListener('click', () => {
+      const lines = ['이름,주소,도로명,표지번호,사진대지 쪽,순번,담당,비고'];
+      POINTS_BY_ORIG.forEach(p => lines.push([p[11], p[12], p[9], p[10], p[15], p[16], p[18], p[19] || ''].map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')));
+      const u = URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a'); a.href = u; a.download = '수원시_표지판_B조_원본.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(u), 500);
+      showToast('원본 CSV 파일을 저장했습니다');
+    });
+  }
   document.getElementById('exportCsvBtn').addEventListener('click', () => {
     const lines = ['순번,일차,표지판명,도로명,주소,위도,경도,동선순번,방문완료,특이사항'];
     POINTS_BY_ORIG.forEach(p => lines.push([p[16], p[1]+'일차', p[10], p[9], p[12], p[20], p[21], p[0], state.checked[p[0]]?'TRUE':'FALSE', state.memos[String(p[0])] || ''].map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')));
     const u = URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-    const a = document.createElement('a'); a.href = u; a.download = '수원시_방문동선_B조_체크현황.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u);
+    const a = document.createElement('a'); a.href = u; a.download = '수원시_방문동선_B조_체크현황.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(u), 500);
     showToast('CSV 파일을 저장했습니다');
   });
 
@@ -1961,8 +1989,7 @@
     const zoomBtn = document.getElementById('sheetZoomBtn');
     titleEl.textContent = p[10] || '사진대지';
     subEl.textContent = `${p[1]}일차 · ${p[9]} · p.${p[15]} · 원본 #${origSeq}`;
-    vp.classList.add('zoomed');
-    zoomBtn.textContent = '화면 맞춤';
+    applySheetScale(2.0);
     img.style.display = 'block';
     err.style.display = 'none';
     if (activeSheetBlobUrl) { URL.revokeObjectURL(activeSheetBlobUrl); activeSheetBlobUrl = null; }
@@ -1981,17 +2008,32 @@
     if (vp) vp.classList.remove('zoomed');
     if (activeSheetBlobUrl) { URL.revokeObjectURL(activeSheetBlobUrl); activeSheetBlobUrl = null; }
   }
-  function toggleSheetZoom() {
+  let sheetZoomScale = 2.0;
+  function applySheetScale(scale) {
     const vp = document.getElementById('sheetViewport');
+    const img = document.getElementById('sheetImg');
     const btn = document.getElementById('sheetZoomBtn');
-    if (!vp || !btn) return;
-    const z = vp.classList.toggle('zoomed');
-    btn.textContent = z ? '화면 맞춤' : '확대';
+    if (!vp || !img || !btn) return;
+    const s = Math.max(1.0, Math.min(4.0, scale));
+    sheetZoomScale = s;
+    if (s <= 1.02) {
+      vp.classList.remove('zoomed');
+      img.style.width = '';
+      btn.textContent = '확대';
+    } else {
+      vp.classList.add('zoomed');
+      img.style.width = Math.round(s * 100) + '%';
+      btn.textContent = '화면 맞춤';
+    }
+  }
+  function toggleSheetZoom() {
+    applySheetScale(sheetZoomScale > 1.05 ? 1.0 : 2.0);
   }
   (function wireSheetModal() {
     const modal = document.getElementById('sheetModal');
     const closeBtn = document.getElementById('sheetCloseBtn');
     const zoomBtn = document.getElementById('sheetZoomBtn');
+    const vp = document.getElementById('sheetViewport');
     const img = document.getElementById('sheetImg');
     const upBtn = document.getElementById('uploadSheetsBtn');
     const upInp = document.getElementById('sheetsUploadInput');
@@ -1999,6 +2041,36 @@
     if (zoomBtn) zoomBtn.addEventListener('click', toggleSheetZoom);
     if (img) img.addEventListener('click', toggleSheetZoom);
     if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) closeSheetModal(); });
+    // Two-finger pinch-zoom in/out on #sheetViewport
+    if (vp) {
+      let pinchStartDist = 0;
+      let pinchStartScale = 2.0;
+      const getDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      vp.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          pinchStartDist = getDist(e.touches[0], e.touches[1]);
+          pinchStartScale = sheetZoomScale;
+        }
+      }, { passive: true });
+      vp.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const curDist = getDist(e.touches[0], e.touches[1]);
+          const nextScale = Math.max(1.0, Math.min(4.0, pinchStartScale * (curDist / pinchStartDist)));
+          const rect = vp.getBoundingClientRect();
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+          const relX = (vp.scrollLeft + midX) / Math.max(1, vp.scrollWidth);
+          const relY = (vp.scrollTop + midY) / Math.max(1, vp.scrollHeight);
+          applySheetScale(nextScale);
+          vp.scrollLeft = Math.max(0, relX * vp.scrollWidth - midX);
+          vp.scrollTop = Math.max(0, relY * vp.scrollHeight - midY);
+        }
+      }, { passive: false });
+      vp.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) pinchStartDist = 0;
+      }, { passive: true });
+    }
     if (upBtn && upInp) {
       upBtn.addEventListener('click', () => upInp.click());
       upInp.addEventListener('change', () => handleSheetsUpload(upInp.files));
