@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%20%22%EC%88%98%EC%9B%90%EC%8B%9C%20%EB%B0%A9%EB%AC%B8%EB%8F%99%EC%84%A0_B%EC%A1%B0%22%2C%20%22short_name%22%3A%20%22B%EC%A1%B0%20%EB%8F%99%EC%84%A0%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22start_url%22%3A%20%22.%22%2C%20%22background_color%22%3A%20%22%23F4F6F8%22%2C%20%22theme_color%22%3A%20%22%230F172A%22%7D">
+<link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="수원시 방문동선_B조">
@@ -172,6 +172,10 @@
   .cam-btn.sheet-btn { color: #0F766E; border-color: #99F6E4; background: #F0FDFA; }
   .cam-btn.sheet-btn:active { background: #CCFBF1; }
   .cam-btn.sheet-btn.has-sheet { color: #0F766E; border-color: #5EEAD4; background: #CCFBF1; }
+  .cam-btn.memo-btn { color: #334155; border-color: #CBD5E1; background: #F8FAFC; }
+  .cam-btn.memo-btn:active { background: #E2E8F0; }
+  .cam-btn.memo-btn.has-memo { color: #B45309; border-color: #FCD34D; background: #FFFBEB; }
+  .cam-btn.memo-btn.has-memo:active { background: #FEF3C7; }
   .text-link-btn.sheet { color: #0F766E; border-color: #99F6E4; background: #F0FDFA; font-weight: 700; }
   .text-link-btn.sheet:active { background: #CCFBF1; }
   .sheet-modal-box { width: 100%; max-width: 720px; max-height: 92vh; display: flex; flex-direction: column; padding: 14px; }
@@ -200,6 +204,9 @@
   }
   .naver-btn.addr {
     background: #FFFFFF; color: #047857; border: 1.5px solid #03C75A;
+  }
+  .naver-btn.tmap-btn {
+    background: #4F46E5; color: #FFFFFF;
   }
   .naver-btn:active { transform: scale(0.96); filter: brightness(0.95); }
   .naver-btn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.3; }
@@ -382,7 +389,18 @@
   var ua = navigator.userAgent || '';
   var isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
   var isMobile = /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|SamsungBrowser/i.test(ua) || isIPadOS;
-  var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var isPwaQuery = false;
+  try {
+    var sp = new URLSearchParams(window.location.search || '');
+    isPwaQuery = sp.get('pwa') === '1' || sp.get('source') === 'pwa';
+  } catch (e) {}
+  var isAndroidAppRef = /^android-app:\/\//.test(document.referrer || '');
+  var isDisplayMode = !!(window.matchMedia && (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches
+  ));
+  var isStandalone = isDisplayMode || window.navigator.standalone === true || isAndroidAppRef || isPwaQuery;
   if (isMobile && !isStandalone) {
     document.documentElement.classList.add('pwa-blocked');
   }
@@ -809,6 +827,10 @@
     if (isMobileDevice()) return `nmap://search?query=${encodeURIComponent(q)}&appname=suwon.route`;
     return `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
   }
+  function tmapSearchUrl(addr) {
+    const q = String(addr || '').trim();
+    return `tmap://search?name=${encodeURIComponent(q)}`;
+  }
   function wireNaverButtons(container) {
     if (!container) return;
     container.querySelectorAll('[data-nlat]').forEach(el => {
@@ -818,6 +840,11 @@
     });
     container.querySelectorAll('[data-nsearch]').forEach(el => {
       el.setAttribute('href', naverSearchUrl(el.dataset.nsearch, el.dataset.nname));
+      if (isMobileDevice()) el.setAttribute('target', '_top');
+      else { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
+    });
+    container.querySelectorAll('[data-tmap-addr]').forEach(el => {
+      el.setAttribute('href', tmapSearchUrl(el.dataset.tmapAddr));
       if (isMobileDevice()) el.setAttribute('target', '_top');
       else { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
     });
@@ -1280,13 +1307,14 @@
           <div class="card-footer">
             <div class="ref-links">
               <span class="ref-meta">p.${esc(p[15])} · 원본 #${esc(p[16])}</span>
-              <button type="button" class="text-link-btn memo${state.memos[String(seq)]?' has-memo':''}" data-memo-seq="${seq}">${state.memos[String(seq)]?'특이사항 수정':'특이사항'}</button>
             </div>
             <div class="card-actions">
               <button type="button" class="cam-btn sheet-btn${uploadedSheetKeys.has(String(p[16]))?' has-sheet':''}" data-sheet-seq="${seq}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>사진대지</button>
               <button type="button" class="cam-btn${photos.length?' has-photo':''}" data-cam-seq="${seq}"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>${photos.length?`사진 (${photos.length})`:'사진 촬영'}</button>
+              <button type="button" class="cam-btn memo-btn${state.memos[String(seq)]?' has-memo':''}" data-memo-seq="${seq}"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>${state.memos[String(seq)]?'특이사항 수정':'특이사항'}</button>
               <a class="naver-btn addr" data-nsearch="${esc(p[12])}" data-nname="${esc(p[10])}" href="#"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>네이버 지도(주소)</a>
               <a class="naver-btn" data-nlat="${p[20]}" data-nlon="${p[21]}" data-nname="${esc(p[10])}" data-naddr="${esc(p[12])}" href="#"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>네이버 지도(좌표)</a>
+              <a class="naver-btn tmap-btn" data-tmap-addr="${esc(p[12])}" href="#"><svg viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>티맵</a>
             </div>
           </div>
         </div>
@@ -1439,6 +1467,7 @@
     if (!filtered.length) { listEl.innerHTML = '<div class="empty-state">조건에 맞는 항목이 없습니다.</div>'; moreBtn.style.display = 'none'; return; }
     listEl.innerHTML = filtered.slice(0, state.visitRenderLimit).map(p => {
       const seq = p[0], d = p[1], done = !!state.checked[seq], c = DAY_COLORS[d] || '#1565C0';
+      const photos = photosBySeq[String(seq)] || [];
       return `<article class="point-card${done?' checked':''}">
         <button type="button" class="check-btn" data-vt="${seq}" aria-pressed="${done?'true':'false'}"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></button>
         <div class="card-body">
@@ -1450,15 +1479,18 @@
           <div class="card-addr">${esc(p[12])}</div>
           ${p[19] ? `<div class="note-box">비고: ${esc(p[19])}</div>` : ''}
           ${state.memos[String(seq)] ? `<div class="memo-box">특이사항: ${esc(state.memos[String(seq)])}</div>` : ''}
+          ${photos.length ? `<div class="photo-strip"><div class="photo-strip-head"><span>저장된 사진 ${photos.length}장</span><span>탭하여 확인·삭제</span></div><div class="photo-thumbs">${photos.map((ph,i)=>`<button type="button" class="photo-thumb-btn" data-vseq="${seq}" data-vidx="${i}"><img src="${ph.thumbUrl}" alt="${esc(ph.filename)}"><span class="photo-thumb-num">${i+1}</span></button>`).join('')}</div></div>` : ''}
           <div class="card-footer">
             <div class="ref-links">
               <span class="ref-meta">${esc(p[11])}</span>
-              <button type="button" class="text-link-btn memo${state.memos[String(seq)]?' has-memo':''}" data-vmemo-seq="${seq}">${state.memos[String(seq)]?'특이사항 수정':'특이사항'}</button>
             </div>
             <div class="card-actions">
               <button type="button" class="cam-btn sheet-btn${uploadedSheetKeys.has(String(p[16]))?' has-sheet':''}" data-vsheet-seq="${seq}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>사진대지</button>
+              <button type="button" class="cam-btn${photos.length?' has-photo':''}" data-cam-seq="${seq}"><svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>${photos.length?`사진 (${photos.length})`:'사진 촬영'}</button>
+              <button type="button" class="cam-btn memo-btn${state.memos[String(seq)]?' has-memo':''}" data-vmemo-seq="${seq}"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>${state.memos[String(seq)]?'특이사항 수정':'특이사항'}</button>
               <a class="naver-btn addr" data-nsearch="${esc(p[12])}" data-nname="${esc(p[10])}" href="#"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>네이버 지도(주소)</a>
               <a class="naver-btn" data-nlat="${p[20]}" data-nlon="${p[21]}" data-nname="${esc(p[10])}" data-naddr="${esc(p[12])}" href="#"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>네이버 지도(좌표)</a>
+              <a class="naver-btn tmap-btn" data-tmap-addr="${esc(p[12])}" href="#"><svg viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>티맵</a>
             </div>
           </div>
         </div>
@@ -1470,6 +1502,13 @@
         const card = b.closest('.point-card'), d = !!state.checked[seq];
         card.classList.toggle('checked', d); b.setAttribute('aria-pressed', d ? 'true' : 'false');
       } else renderVisitsView();
+    }));
+    listEl.querySelectorAll('[data-cam-seq]').forEach(b => b.addEventListener('click', () => {
+      setActiveCamSeq(b.dataset.camSeq);
+      const ci = document.getElementById('cameraInput'); if (ci) { ci.value = ''; ci.click(); }
+    }));
+    listEl.querySelectorAll('.photo-thumb-btn').forEach(b => b.addEventListener('click', () => {
+      const ph = (photosBySeq[b.dataset.vseq] || [])[Number(b.dataset.vidx)]; if (ph) openPhotoViewer(ph);
     }));
     listEl.querySelectorAll('[data-vsheet-seq]').forEach(b => b.addEventListener('click', () => openSheetModal(b.dataset.vsheetSeq)));
     listEl.querySelectorAll('[data-vmemo-seq]').forEach(b => b.addEventListener('click', () => openMemoModal(b.dataset.vmemoSeq)));
@@ -1719,7 +1758,7 @@
       }
       setActiveCamSeq(null); closePreviewModal(); await loadAllPhotos();
       state.checked[seqStr] = true; saveChecks();
-      updateGlobalProgress(); renderDayChips(); renderFilterChips(); renderDayBanner(); renderSummaryView(); if (state.tab === 'route') { renderPointList(); renderRouteDayMap(); }
+      updateGlobalProgress(); renderDayChips(); renderFilterChips(); renderDayBanner(); renderSummaryView(); if (state.tab === 'route') { renderPointList(); renderRouteDayMap(); } if (state.tab === 'visits') renderVisitsView();
       showToast(`${fn} 저장 · 체크 완료 (${formatBytes(res.blob.size)})`);
 
     } catch (err) {
