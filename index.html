@@ -669,6 +669,17 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="storeFallbackModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3 class="modal-title" id="storeFallbackTitle">앱이 열리지 않나요?</h3>
+    <p class="modal-desc" id="storeFallbackDesc">앱이 설치되어 있지 않으면 아래 버튼으로 스토어에서 설치해 주세요.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" id="storeFallbackCloseBtn">닫기</button>
+      <a class="btn-confirm" id="storeFallbackLink" href="#" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#1565C0;">스토어 열기</a>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="memoModal" role="dialog" aria-modal="true">
   <div class="modal-box">
     <h3 class="modal-title" id="memoModalTitle">특이사항 기록</h3>
@@ -843,12 +854,21 @@
     return `tmap://search?name=${encodeURIComponent(q)}`;
   }
   let activeAppFallbackTimer = null;
-  function openAppWithFallback(schemeUrl, fallbackUrl) {
+  function showStoreFallbackModal(appName, fallbackUrl) {
+    const m = document.getElementById('storeFallbackModal');
+    const title = document.getElementById('storeFallbackTitle');
+    const desc = document.getElementById('storeFallbackDesc');
+    const link = document.getElementById('storeFallbackLink');
+    if (!m || !link) { window.location.href = fallbackUrl; return; }
+    const storeName = isAndroidDevice() ? 'Google Play' : 'App Store';
+    if (title) title.textContent = `${appName} 앱이 열리지 않았습니다`;
+    if (desc) desc.textContent = `${appName} 앱이 설치되어 있지 않거나 브라우저에서 자동 전환이 차단되었을 수 있습니다. 아래 버튼을 눌러 ${storeName}로 이동해 주세요.`;
+    link.setAttribute('href', fallbackUrl);
+    link.textContent = `${storeName}에서 열기`;
+    m.classList.add('open');
+  }
+  function watchAppFallback(appName, fallbackUrl, delayMs, autoRedirect) {
     if (activeAppFallbackTimer) { clearTimeout(activeAppFallbackTimer); activeAppFallbackTimer = null; }
-    if (isAndroidDevice() && schemeUrl.startsWith('intent://')) {
-      window.location.href = schemeUrl;
-      return;
-    }
     let appOpened = false;
     const cleanup = () => {
       document.removeEventListener('visibilitychange', onVisibility);
@@ -858,6 +878,8 @@
       appOpened = true;
       if (activeAppFallbackTimer) { clearTimeout(activeAppFallbackTimer); activeAppFallbackTimer = null; }
       cleanup();
+      const m = document.getElementById('storeFallbackModal');
+      if (m) m.classList.remove('open');
     };
     const onVisibility = () => { if (document.hidden) markOpened(); };
     const onHide = () => markOpened();
@@ -867,15 +889,22 @@
       activeAppFallbackTimer = null;
       cleanup();
       if (!appOpened && !document.hidden) {
-        window.location.href = fallbackUrl;
+        showStoreFallbackModal(appName, fallbackUrl);
+        if (autoRedirect) {
+          try { window.location.href = fallbackUrl; } catch (err) {}
+        }
       }
-    }, 1200);
+    }, delayMs);
+  }
+  function openAppWithFallback(schemeUrl, fallbackUrl, appName) {
+    watchAppFallback(appName, fallbackUrl, 1200, true);
     window.location.href = schemeUrl;
   }
-  function bindAppFallback(el, schemeUrl, fallbackUrl) {
+  function bindAppFallback(el, schemeUrl, fallbackUrl, appName) {
     el.setAttribute('href', schemeUrl);
     el.dataset.dlScheme = schemeUrl;
     el.dataset.dlFallback = fallbackUrl;
+    el.dataset.dlAppName = appName;
     if (isMobileDevice()) el.setAttribute('target', '_top');
     else { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
     if (el.dataset.dlBound === '1') return;
@@ -883,6 +912,7 @@
     el.addEventListener('click', e => {
       const sUrl = el.dataset.dlScheme || el.getAttribute('href') || '';
       const fUrl = el.dataset.dlFallback || fallbackUrl;
+      const aName = el.dataset.dlAppName || appName;
       if (!isMobileDevice()) {
         if (sUrl.startsWith('tmap://')) {
           e.preventDefault();
@@ -891,10 +921,11 @@
         return;
       }
       if (isAndroidDevice() && sUrl.startsWith('intent://')) {
+        watchAppFallback(aName, fUrl, 1800, false);
         return;
       }
       e.preventDefault();
-      openAppWithFallback(sUrl, fUrl);
+      openAppWithFallback(sUrl, fUrl, aName);
     });
   }
   function wireNaverButtons(container) {
@@ -902,15 +933,23 @@
     const nStore = naverMapStoreUrl();
     const tStore = tmapStoreUrl();
     container.querySelectorAll('[data-nlat]').forEach(el => {
-      bindAppFallback(el, naverPinUrl(el.dataset.nlat, el.dataset.nlon, el.dataset.nname, el.dataset.naddr), nStore);
+      bindAppFallback(el, naverPinUrl(el.dataset.nlat, el.dataset.nlon, el.dataset.nname, el.dataset.naddr), nStore, '네이버 지도');
     });
     container.querySelectorAll('[data-nsearch]').forEach(el => {
-      bindAppFallback(el, naverSearchUrl(el.dataset.nsearch, el.dataset.nname), nStore);
+      bindAppFallback(el, naverSearchUrl(el.dataset.nsearch, el.dataset.nname), nStore, '네이버 지도');
     });
     container.querySelectorAll('[data-tmap-addr]').forEach(el => {
-      bindAppFallback(el, tmapSearchUrl(el.dataset.tmapAddr), tStore);
+      bindAppFallback(el, tmapSearchUrl(el.dataset.tmapAddr), tStore, '티맵');
     });
   }
+  (function initStoreFallbackModal() {
+    const m = document.getElementById('storeFallbackModal');
+    const c = document.getElementById('storeFallbackCloseBtn');
+    const l = document.getElementById('storeFallbackLink');
+    if (c && m) c.addEventListener('click', () => m.classList.remove('open'));
+    if (l && m) l.addEventListener('click', () => setTimeout(() => m.classList.remove('open'), 150));
+    if (m) m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+  })();
   let toastTimer = null;
   function showToast(msg) {
     const el = document.getElementById('toast');
