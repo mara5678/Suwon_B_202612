@@ -818,34 +818,41 @@
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
   function isMobileDevice() { return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || ''); }
+  function isAndroidDevice() { return /Android/i.test(navigator.userAgent || ''); }
+  const NAVER_MAP_IOS_STORE_URL = 'https://apps.apple.com/kr/app/%EB%84%A4%EC%9D%B4%EB%B2%84%EC%A7%80%EB%8F%84-%EC%9E%A5%EC%86%8C%EC%9D%98-%EB%B0%9C%EA%B2%AC%EA%B3%BC-%EC%98%88%EC%95%BD-%EB%82%B4%EB%B9%84%EA%B2%8C%EC%9D%B4%EC%85%98/id311867728';
+  const NAVER_MAP_ANDROID_STORE_URL = 'https://play.google.com/store/apps/details?id=com.nhn.android.nmap';
+  const TMAP_IOS_STORE_URL = 'https://apps.apple.com/kr/app/%ED%8B%B0%EB%A7%B5-%EB%82%B4%EB%B9%84-%EC%9E%A5%EC%86%8C-%EC%A7%80%EB%8F%84-%EC%9A%B4%EC%A0%84%EC%A0%90%EC%88%98-%EB%8C%80%EC%A4%91%EA%B5%90%ED%86%B5-%EB%8C%80%EB%A6%AC/id431589174';
+  const TMAP_ANDROID_STORE_URL = 'https://play.google.com/store/apps/details?id=com.skt.tmap.ku';
+  function naverMapStoreUrl() { return isAndroidDevice() ? NAVER_MAP_ANDROID_STORE_URL : NAVER_MAP_IOS_STORE_URL; }
+  function tmapStoreUrl() { return isAndroidDevice() ? TMAP_ANDROID_STORE_URL : TMAP_IOS_STORE_URL; }
   function naverPinUrl(lat, lon, label, addr) {
-    if (isMobileDevice()) return `nmap://place?lat=${lat}&lng=${lon}&name=${encodeURIComponent(label || addr || '표지판')}&appname=suwon.route`;
+    const name = encodeURIComponent(label || addr || '표지판');
+    if (isAndroidDevice()) return `intent://place?lat=${lat}&lng=${lon}&name=${name}&appname=suwon.route#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=${encodeURIComponent(NAVER_MAP_ANDROID_STORE_URL)};end`;
+    if (isMobileDevice()) return `nmap://place?lat=${lat}&lng=${lon}&name=${name}&appname=suwon.route`;
     return `https://map.naver.com/p/search/${encodeURIComponent(addr || label || '')}`;
   }
   function naverSearchUrl(addr, fallback) {
     const q = (addr || fallback || '').trim();
+    if (isAndroidDevice()) return `intent://search?query=${encodeURIComponent(q)}&appname=suwon.route#Intent;scheme=nmap;package=com.nhn.android.nmap;S.browser_fallback_url=${encodeURIComponent(NAVER_MAP_ANDROID_STORE_URL)};end`;
     if (isMobileDevice()) return `nmap://search?query=${encodeURIComponent(q)}&appname=suwon.route`;
     return `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
   }
   function tmapSearchUrl(addr) {
     const q = String(addr || '').trim();
+    if (isAndroidDevice()) return `intent://search?name=${encodeURIComponent(q)}#Intent;scheme=tmap;package=com.skt.tmap.ku;S.browser_fallback_url=${encodeURIComponent(TMAP_ANDROID_STORE_URL)};end`;
     return `tmap://search?name=${encodeURIComponent(q)}`;
   }
-  const NAVER_MAP_IOS_STORE_URL = 'https://apps.apple.com/kr/app/%EB%84%A4%EC%9D%B4%EB%B2%84%EC%A7%80%EB%8F%84-%EC%9E%A5%EC%86%8C%EC%9D%98-%EB%B0%9C%EA%B2%AC%EA%B3%BC-%EC%98%88%EC%95%BD-%EB%82%B4%EB%B9%84%EA%B2%8C%EC%9D%B4%EC%85%98/id311867728';
-  const NAVER_MAP_ANDROID_STORE_URL = 'https://play.google.com/store/apps/details?id=com.nhn.android.nmap';
-  const TMAP_IOS_STORE_URL = 'https://apps.apple.com/kr/app/%ED%8B%B0%EB%A7%B5-%EB%82%B4%EB%B9%84-%EC%9E%A5%EC%86%8C-%EC%A7%80%EB%8F%84-%EC%9A%B4%EC%A0%84%EC%A0%90%EC%88%98-%EB%8C%80%EC%A4%91%EA%B5%90%ED%86%B5-%EB%8C%80%EB%A6%AC/id431589174';
-  const TMAP_ANDROID_STORE_URL = 'https://play.google.com/store/apps/details?id=com.skt.tmap.ku';
-  function isAndroidDevice() { return /Android/i.test(navigator.userAgent || ''); }
-  function naverMapStoreUrl() { return isAndroidDevice() ? NAVER_MAP_ANDROID_STORE_URL : NAVER_MAP_IOS_STORE_URL; }
-  function tmapStoreUrl() { return isAndroidDevice() ? TMAP_ANDROID_STORE_URL : TMAP_IOS_STORE_URL; }
   let activeAppFallbackTimer = null;
   function openAppWithFallback(schemeUrl, fallbackUrl) {
     if (activeAppFallbackTimer) { clearTimeout(activeAppFallbackTimer); activeAppFallbackTimer = null; }
+    if (isAndroidDevice() && schemeUrl.startsWith('intent://')) {
+      window.location.href = schemeUrl;
+      return;
+    }
     let appOpened = false;
     const cleanup = () => {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onHide);
-      window.removeEventListener('blur', onHide);
     };
     const markOpened = () => {
       appOpened = true;
@@ -856,32 +863,38 @@
     const onHide = () => markOpened();
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onHide);
-    window.addEventListener('blur', onHide);
     activeAppFallbackTimer = setTimeout(() => {
       activeAppFallbackTimer = null;
       cleanup();
       if (!appOpened && !document.hidden) {
         window.location.href = fallbackUrl;
       }
-    }, 1500);
+    }, 1200);
     window.location.href = schemeUrl;
   }
   function bindAppFallback(el, schemeUrl, fallbackUrl) {
     el.setAttribute('href', schemeUrl);
+    el.dataset.dlScheme = schemeUrl;
+    el.dataset.dlFallback = fallbackUrl;
     if (isMobileDevice()) el.setAttribute('target', '_top');
     else { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
     if (el.dataset.dlBound === '1') return;
     el.dataset.dlBound = '1';
     el.addEventListener('click', e => {
+      const sUrl = el.dataset.dlScheme || el.getAttribute('href') || '';
+      const fUrl = el.dataset.dlFallback || fallbackUrl;
       if (!isMobileDevice()) {
-        if (schemeUrl.startsWith('tmap://')) {
+        if (sUrl.startsWith('tmap://')) {
           e.preventDefault();
-          window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+          window.open(fUrl, '_blank', 'noopener,noreferrer');
         }
         return;
       }
+      if (isAndroidDevice() && sUrl.startsWith('intent://')) {
+        return;
+      }
       e.preventDefault();
-      openAppWithFallback(schemeUrl, fallbackUrl);
+      openAppWithFallback(sUrl, fUrl);
     });
   }
   function wireNaverButtons(container) {
